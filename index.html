@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Eternidad Carmesí</title>
+    <style>
+        :root { --blood: #800000; --gold: #b8860b; --dark: #0a0a0a; }
+        body { margin: 0; background: var(--dark); color: #ccc; font-family: 'Serif', sans-serif; overflow: hidden; touch-action: manipulation; }
+        #game-container { width: 100vw; height: 100vh; max-width: 420px; margin: auto; border: 1px solid var(--blood); position: relative; overflow-y: auto; background: black; }
+        .screen { display: none; height: 100%; padding: 20px; box-sizing: border-box; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .active { display: flex; }
+        .btn { background: #1a0000; border: 1px solid var(--blood); color: var(--gold); padding: 12px 20px; margin: 8px; width: 80%; cursor: pointer; text-transform: uppercase; font-size: 0.9em; }
+        canvas { background: #050505; border: 1px solid #222; max-width: 100%; border-radius: 8px; }
+        .love-text { font-style: italic; line-height: 1.6; color: #ffcccc; font-size: 1.05em; text-align: justify; padding: 10px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="menu" class="screen active">
+        <h1 style="color:var(--blood)">Vampire Trials</h1>
+        <p id="progress-text">Desafíos completados: 0/5</p>
+        <button class="btn" onclick="startStack()">1. Torre de Cristal</button>
+        <button class="btn" onclick="startMaze()">2. Laberinto de Sombras</button>
+        <button class="btn" onclick="startEternity()">3. Juramento del Tiempo</button>
+        <button class="btn" id="final-lock" style="opacity: 0.3;" disabled>🔒 Mensaje Bloqueado</button>
+    </div>
+
+    <div id="game-stack" class="screen">
+        <h2 style="color:var(--gold)">Apila la Sangre</h2>
+        <canvas id="stackCanvas" width="300" height="400"></canvas>
+        <p>Toca para soltar. ¡No dejes que caiga!</p>
+    </div>
+
+    <div id="game-maze" class="screen">
+        <h2 style="color:var(--blood)">Escapa del Castillo</h2>
+        <canvas id="mazeCanvas" width="300" height="300"></canvas>
+        <p>Desliza o usa flechas para llegar al portal rojo</p>
+    </div>
+
+    <div id="game-eternity" class="screen">
+        <h2 style="color:var(--gold)">¿Cuánto tiempo estaremos juntos?</h2>
+        <input type="text" id="eternity-input" placeholder="Escribe aquí..." style="padding:10px; width:80%; margin:20px 0;">
+        <button class="btn" onclick="checkEternity()">Confirmar</button>
+    </div>
+
+    <div id="letter-screen" class="screen">
+        <div class="love-text">
+            "¿Qué se hace en el vivir? ¿Un estudio? ¿Un sentir? ¿Un amor? ¿Una creencia? Pues todo es tan relevante, pero al mismo tiempo no, pues mi corazón, mente y alma se encuentran confusas sobre cuál es la que importa. Pero, ¿por qué tiene que importar una más que la otra? ¿Por qué tengo que poner en un pedestal el estudio cuando mi corazón lo único que busca, quiere y lucha es por el amor? Ese amor que siento por vos, el que no va a cambiar nunca jamás. Pero también me encuentro con la creencia de un Dios, de un final, de una muerte que me llegará (ojalá no pronto) para poder seguir creando mi mundo a tu lado. Esos recuerdos, esas historias que un día se contarán... pues esa es mi visión de algo más allá: el estar tú y yo juntas de la mejor forma, sin problemas y solo amar."
+        </div>
+        <button class="btn" onclick="showFinalPromise()">Ver mi promesa</button>
+    </div>
+
+    <div id="final-screen" class="screen">
+        <h2 style="color:var(--blood)">Para Siempre</h2>
+        <p style="font-size: 1.2em; color: white;">
+            "Nunca te voy a terminar pase lo que pase, pues eres el amor de mi vida. La única forma de terminarte es que te canses de mí o ames a alguien más."
+        </p>
+        <button class="btn" onclick="location.reload()">Reiniciar</button>
+    </div>
+</div>
+
+<script>
+    let gamesWon = 0;
+    const screens = ['menu', 'game-stack', 'game-maze', 'game-eternity', 'letter-screen', 'final-screen'];
+
+    function changeScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function updateProgress() {
+        gamesWon++;
+        document.getElementById('progress-text').innerText = `Desafíos completados: ${gamesWon}/5 (Simulando 5)`;
+        if(gamesWon >= 3) { // Ajustado a 3 por los juegos reales programados
+            document.getElementById('final-lock').style.opacity = "1";
+            document.getElementById('final-lock').disabled = false;
+            document.getElementById('final-lock').innerText = "🔓 Abrir Corazón";
+            document.getElementById('final-lock').onclick = () => changeScreen('letter-screen');
+        }
+        changeScreen('menu');
+    }
+
+    // --- LÓGICA STACK (VELOCIDAD MEDIA) ---
+    function startStack() {
+        changeScreen('game-stack');
+        const canvas = document.getElementById('stackCanvas');
+        const ctx = canvas.getContext('2d');
+        let stack = [{x: 50, w: 200}];
+        let current = {x: 0, w: 80, speed: 4, dir: 1}; // Velocidad equilibrada
+        
+        function loop() {
+            if(!document.getElementById('game-stack').classList.contains('active')) return;
+            ctx.clearRect(0,0,300,400);
+            ctx.fillStyle = "#440000";
+            stack.forEach((b, i) => ctx.fillRect(b.x, 380 - (i*25), b.w, 20));
+            
+            current.x += current.speed * current.dir;
+            if(current.x + current.w > 300 || current.x < 0) current.dir *= -1;
+            ctx.fillStyle = "#ff0000";
+            ctx.fillRect(current.x, 380 - (stack.length*25), current.w, 20);
+            requestAnimationFrame(loop);
+        }
+        canvas.onclick = () => {
+            let last = stack[stack.length-1];
+            if(current.x > last.x + last.w || current.x + current.w < last.x) {
+                alert("Se cayó la torre. Reintenta.");
+                startStack();
+            } else {
+                stack.push({x: current.x, w: current.w});
+                if(stack.length >= 6) { alert("¡Torre Firme!"); updateProgress(); }
+            }
+        };
+        loop();
+    }
+
+    // --- LÓGICA MAZE ---
+    function startMaze() {
+        changeScreen('game-maze');
+        const canvas = document.getElementById('mazeCanvas');
+        const ctx = canvas.getContext('2d');
+        let player = {x: 10, y: 10};
+        function draw() {
+            ctx.clearRect(0,0,300,300);
+            ctx.fillStyle = "white"; ctx.fillRect(0, 50, 250, 10); // Obstáculo 1
+            ctx.fillRect(50, 150, 250, 10); // Obstáculo 2
+            ctx.fillRect(0, 250, 200, 10); // Obstáculo 3
+            ctx.fillStyle = "red"; ctx.fillRect(270, 270, 20, 20); // Meta
+            ctx.fillStyle = "gold"; ctx.beginPath(); ctx.arc(player.x, player.y, 8, 0, Math.PI*2); ctx.fill();
+        }
+        window.onkeydown = (e) => {
+            if(e.key === "ArrowUp") player.y -= 10;
+            if(e.key === "ArrowDown") player.y += 10;
+            if(e.key === "ArrowLeft") player.x -= 10;
+            if(e.key === "ArrowRight") player.x += 10;
+            if(player.x > 260 && player.y > 260) { window.onkeydown = null; alert("Saliste del laberinto."); updateProgress(); }
+            draw();
+        };
+        draw();
+    }
+
+    // --- LÓGICA ETERNIDAD ---
+    function startEternity() { changeScreen('game-eternity'); }
+    function checkEternity() {
+        const val = document.getElementById('eternity-input').value.toLowerCase();
+        const validas = ["toda la vida", "siempre", "eternidad", "para siempre", "toda la eternidad"];
+        if(validas.some(v => val.includes(v))) {
+            alert("Respuesta correcta. Mi corazón es tuyo.");
+            updateProgress();
+        } else {
+            alert("Esa respuesta no es suficiente para un amor eterno. Intenta de nuevo.");
+        }
+    }
+
+    function showFinalPromise() { changeScreen('final-screen'); }
+</script>
+</body>
+</html>
